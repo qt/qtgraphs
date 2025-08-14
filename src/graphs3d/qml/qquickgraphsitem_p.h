@@ -632,7 +632,8 @@ protected:
 
     virtual void createSliceView();
 
-    void handleQueryPositionChanged(QPoint position);
+    void handleGraphQueryPositionChanged(QPoint position);
+    void handleSelectionQueryPositionChanged(QPoint position);
 
     void handlePrimarySubViewportChanged(const QRect rect);
     void handleSecondarySubViewportChanged(const QRect rect);
