@@ -1018,7 +1018,7 @@ void QGraphsView::setAxisX(QAbstractAxis *axis)
     if (axis)
         addAxis(axis);
     emit axisXChanged();
-    emit update();
+    polishAndUpdate();
 }
 
 /*!
@@ -1051,7 +1051,7 @@ void QGraphsView::setAxisY(QAbstractAxis *axis)
     if (axis)
         addAxis(axis);
     emit axisYChanged();
-    emit update();
+    polishAndUpdate();
 }
 
 /*!
@@ -1083,7 +1083,7 @@ void QGraphsView::setOrientation(Qt::Orientation newOrientation)
         return;
     m_orientation = newOrientation;
     emit orientationChanged();
-    emit update();
+    polishAndUpdate();
 }
 
 int QGraphsView::getSeriesRendererIndex(QAbstractSeries *series)
