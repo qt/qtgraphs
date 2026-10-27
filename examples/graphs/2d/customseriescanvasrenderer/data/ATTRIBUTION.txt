@@ -1,0 +1,7 @@
+Data: The World Bank: World Development Indicators: https://data.worldbank.org/indicator
+Indicators used: NY.GDP.PCAP.CD (GDP per capita, current US$), SP.DYN.LE00.IN (Life expectancy at birth, total), SP.POP.TOTL (Population, total).
+Underlying sources credited by the World Bank include the United Nations World Population Prospects, the OECD, Eurostat, and national statistical offices.
+Copyright The World Bank Group.
+Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Changes made: the data was filtered (aggregates removed, only a subset of countries and the years 2015-2020 kept), and merged into a single CSV.
+This project is not endorsed by or affiliated with The World Bank.

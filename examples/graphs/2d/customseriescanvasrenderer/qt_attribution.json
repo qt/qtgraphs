@@ -1,0 +1,18 @@
+[
+    {
+        "Id": "customseriescanvasexample-worldbankdata",
+        "Name": "World Bank World Development Indicators",
+        "QDocModule": "qtgraphs",
+        "QtUsage": "Used in the Custom Series with Canvas Painter example.",
+        "QtParts": [ "examples" ],
+        "Files": [
+            "data/bubble_data_subset.csv"
+        ],
+        "Description": "GDP per capita (NY.GDP.PCAP.CD), life expectancy at birth (SP.DYN.LE00.IN), and population (SP.POP.TOTL) of eight countries for the years 2015-2020. The data was filtered and merged into one CSV file.",
+        "Homepage": "https://data.worldbank.org/indicator",
+        "DownloadLocation": "https://api.worldbank.org/v2",
+        "LicenseId": "CC-BY-4.0",
+        "License": "Creative Commons Attribution 4.0 International",
+        "Copyright": "© The World Bank Group"
+    }
+]

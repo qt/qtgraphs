@@ -1,0 +1,141 @@
+// Copyright (C) 2026 The Qt Company Ltd.
+// SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GFDL-1.3-no-invariants-only
+
+/*!
+    \example 2d/customseriescanvasrenderer
+    \meta tags {Graphs, GraphsView, CustomSeries, Canvas Painter}
+    \examplecategory {Data Visualization}
+
+    \title Custom Series with Canvas Painter
+    \ingroup qtgraphs_qmlexamples
+    \brief Draws a bubble chart with a custom series and Qt Canvas Painter.
+
+    \image bubblechart-example.webp
+           {Bubble chart of life expectancy against GDP}
+
+    \e{Custom Series with Canvas Painter} shows how to implement a series type
+    that Qt Graphs does not provide. The example subclasses \l QCustomSeries and
+    draws the series with a \l QCustomSeriesCanvasRenderer. The example plots
+    life expectancy against GDP per capita for a set of countries. The area of
+    each bubble shows the population of the country.
+
+    The example consists of the following parts:
+
+    \list
+        \li \c BubbleSeries is a \l QCustomSeries subclass that is registered
+            with QML. It loads the data and stores the filter state.
+        \li \c BubbleChart is a \l QCustomSeriesCanvasRenderer subclass. It
+            paints the bubbles.
+        \li A QML user interface with a \l GraphsView, a year range selector,
+            and a country legend. The legend filters the bubbles.
+    \endlist
+
+    \include examples-run.qdocinc
+
+    \note To build and run this example, you need to have the high performance
+    2D backend enabled. See \l{Qt Graphs 2D Rendering Backends} for details.
+
+    \section1 Defining the Series
+
+    \c BubbleSeries inherits \l QCustomSeries and is registered as a QML type
+    with \l QML_NAMED_ELEMENT. A \l GraphsView can therefore contain the series
+    like any other series. The series stores the data points together with the
+    country and year of each point. The series also provides properties for the
+    data ranges, the list of countries, and the visible years and countries. The
+    QML user interface binds to these properties.
+
+    The constructor installs the renderer with
+    \l{QCustomSeries::setCustomSeriesPainter()}. The series owns the renderer
+    until the first synchronization. After that, the Canvas Painter backend owns
+    the renderer.
+
+    \snippet 2d/customseriescanvasrenderer/bubblechart.cpp constructor
+
+    Whenever the data or the filters change, the series emits the
+    \l{QAbstractSeries::update()} signal to request a repaint.
+
+    \section1 Loading the Data
+
+    The \c loadCsv() function reads the data from a CSV file in the application
+    resources. The file has one row for each country and year. The function
+    skips malformed rows. The function assigns each country a color from a fixed
+    palette, in the order in which the countries first appear in the data. If
+    there are more countries than colors, the palette starts again from the
+    first color.
+
+    The data comes from the World Bank World Development Indicators: GDP per
+    capita, life expectancy at birth, and population. The data is licensed under
+    \l{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. The example
+    credits
+    \e{The World Bank: World Development Indicators: https://data.worldbank.org/indicator}
+    as the source. The example data is a subset of the original data. The subset
+    contains only some of the countries and the years 2015-2020. This example is
+    not endorsed by or affiliated with The World Bank.
+
+    \section1 Using the Series in QML
+
+    In QML, the \l GraphsView contains the series. The
+    \l{Component}{Component.onCompleted} handler of the series calls
+    \c loadCsv() after the component is created.
+
+    \snippet 2d/customseriescanvasrenderer/qml/customseriescanvas/Main.qml series
+
+    The axes follow the range of the data. Each \l ValueAxis binds its minimum
+    and maximum to the ranges that the series reports. The bindings round the
+    values outwards to whole tick steps. A margin prevents the bubbles at the
+    edges of the plot from being clipped.
+
+    \snippet 2d/customseriescanvasrenderer/qml/customseriescanvas/Main.qml axes
+
+    \section1 Painting the Bubbles
+
+    \c BubbleChart paints on the render thread. Code on the render thread must
+    not access the series or the data of the series. The renderer therefore
+    keeps a private copy of all data that the renderer needs for drawing.
+
+    To implement a \l QCustomSeriesCanvasRenderer subclass correctly, divide the
+    work between the \c synchronizeData() and \c canvasPaint() functions of
+    \c BubbleChart. Both functions are shown further below. The functions run on
+    different threads. \c synchronizeData() is the only function that can read
+    the series. \c canvasPaint() must use only the data that
+    \c synchronizeData() copied into the renderer.
+
+    \snippet 2d/customseriescanvasrenderer/bubblechart.h renderer-class
+
+    \l{QCustomSeriesCanvasRenderer::synchronizeData()} runs while the GUI thread
+    is blocked. The series can therefore be read safely only in this function.
+    The function copies the visible points. Visible points are within the
+    selected years and belong to a visible country. The function converts the
+    data values to pixel positions with \l{QCustomSeries::mapX()} and
+    \l{QCustomSeries::mapY()}, and computes the bubble radius.
+
+    The bubble area, not the bubble radius, is proportional to the population.
+    The \c synchronizeData() function therefore scales the radius with the
+    square root of the value. The function calculates the scale from all points,
+    not only from the visible points. As a result, the bubbles keep their size
+    when the filters change. Finally, the function sorts the bubbles by size.
+    The largest bubbles are drawn first, so the smaller bubbles stay visible on
+    top of them.
+
+    \snippet 2d/customseriescanvasrenderer/bubblechart.cpp synchronize
+
+    Next, the render thread calls \l{QCustomSeriesCanvasRenderer::canvasPaint()}
+    with a \l QCanvasPainter. The function draws each bubble as a circle with a
+    semi-transparent fill and a darker outline. The transparency and the outline
+    make overlapping bubbles distinguishable.
+
+    \snippet 2d/customseriescanvasrenderer/bubblechart.cpp paint
+
+    \section1 Filtering the Data
+
+    The \c YearRangeSelector component uses a \l RangeSlider to set the
+    \c yearFrom and \c yearTo properties of the series. The \c CountryLegend
+    component lists every country and shows the color of the country. Clicking a
+    legend item shows or hides the bubbles of that country. The \b{Show all} and
+    \b{Hide all} buttons show or hide the bubbles of all countries in one step.
+
+    The user interface takes all colors from the window palette. The example
+    therefore follows the light or dark color scheme of the platform.
+
+    \sa QCustomSeries, QCustomSeriesCanvasRenderer, GraphsView
+*/
