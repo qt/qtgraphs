@@ -1,0 +1,7 @@
+version = 1
+
+[[annotations]]
+path = ["data/bubble_data_subset.csv"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Copyright The World Bank Group"
+SPDX-License-Identifier = "CC-BY-4.0"
