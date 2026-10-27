@@ -100,6 +100,11 @@
                 "file type": "documentation",
                 "spdx": ["LicenseRef-Qt-Commercial OR GFDL-1.3-no-invariants-only"]
             },
+            "examples/graphs/2d/customseriescanvasrenderer/data/bubble_data_subset\\.csv": {
+                "comment": "World Bank World Development Indicators data, see data/ATTRIBUTION.txt",
+                "file type": "3rd party",
+                "spdx": ["CC-BY-4.0"]
+            },
             "tests/auto/cpptest/common/cpptestutil\\.h": {
                 "comment": "",
                 "file type": "util",
