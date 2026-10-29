@@ -1410,13 +1410,12 @@ void QPieSlicePrivate::updateData(bool clearHidden)
         m_sum = sum;
         emit q->subSlicesSumChanged(m_sum);
     }
-    // nothing to show..
-    if (qFuzzyIsNull(m_sum))
-        return;
-    // update slice attributes
+    // update slice attributes. With nothing to show (sum is 0) the sub slices collapse to zero
+    // size, and the view still needs to be redrawn.
+    const bool hasSum = !qFuzzyIsNull(m_sum);
     for (QPieSlice *s : std::as_const(m_subSlices)) {
         QPieSlicePrivate *d = s->d_func();
-        d->setPercentage(s->value() / m_sum);
+        d->setPercentage(hasSum ? s->value() / m_sum : 0.0);
         d->setAngleSpan(m_angleSpan * d->m_percentage);
     }
     if (!m_series)
