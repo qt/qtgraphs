@@ -34,6 +34,9 @@ private slots:
     void valueChangedSeriesSum();
     void takenSliceValueChange();
     void visualChangeOnlyRedraws();
+    void sumBecomesZero();
+    void sumBecomesZeroSubSlices();
+    void lastSliceRemoved();
 
 private:
     void verifyCalculatedData(const QPieSeries &series, bool *ok);
@@ -823,6 +826,74 @@ void tst_qgpieseries::visualChangeOnlyRedraws()
     QVERIFY(updateSpy.count() >= 3);
     QCOMPARE(pctSpy.count(), 0);
     QCOMPARE(a->percentage(), 0.5);
+}
+
+void tst_qgpieseries::sumBecomesZero()
+{
+    auto *a = new QPieSlice("a", 1);
+    auto *b = new QPieSlice("b", 1);
+    m_series->append(a);
+    m_series->append(b);
+    QCOMPARE(b->startAngle(), 180.0);
+
+    a->setValue(0);
+    QSignalSpy updateSpy(m_series, &QPieSeries::update);
+    b->setValue(0);
+    QCOMPARE(m_series->sum(), 0.0);
+    QVERIFY(updateSpy.count() >= 1);
+    for (const auto *s : {a, b}) {
+        QCOMPARE(s->percentage(), 0.0);
+        QCOMPARE(s->angleSpan(), 0.0);
+    }
+    QCOMPARE(b->startAngle(), 0.0);
+
+    // Recovers when a value becomes non-zero again
+    b->setValue(2);
+    QCOMPARE(b->percentage(), 1.0);
+    QCOMPARE(b->angleSpan(), 360.0);
+}
+
+void tst_qgpieseries::sumBecomesZeroSubSlices()
+{
+    auto *top = new QPieSlice("top", 1);
+    m_series->append(top);
+    auto *a = new QPieSlice("a", 1);
+    auto *b = new QPieSlice("b", 1);
+    top->append(a);
+    top->append(b);
+    QCOMPARE(b->percentage(), 0.5);
+
+    a->setValue(0);
+    QSignalSpy updateSpy(m_series, &QPieSeries::update);
+    b->setValue(0);
+    QCOMPARE(top->subSlicesSum(), 0.0);
+    QVERIFY(updateSpy.count() >= 1);
+    for (const auto *s : {a, b}) {
+        QCOMPARE(s->percentage(), 0.0);
+        QCOMPARE(s->angleSpan(), 0.0);
+    }
+}
+
+void tst_qgpieseries::lastSliceRemoved()
+{
+    // The view must be redrawn when the last slice leaves the series
+    auto *a = new QPieSlice("a", 1);
+    m_series->append(a);
+    QSignalSpy updateSpy(m_series, &QPieSeries::update);
+    QVERIFY(m_series->take(a));
+    QCOMPARE(updateSpy.count(), 1);
+    QCOMPARE(m_series->sum(), 0.0);
+    delete a;
+
+    m_series->append(new QPieSlice("b", 1));
+    updateSpy.clear();
+    m_series->clear();
+    QCOMPARE(updateSpy.count(), 1);
+
+    m_series->append(new QPieSlice("c", 1));
+    updateSpy.clear();
+    m_series->remove(m_series->slices().first());
+    QCOMPARE(updateSpy.count(), 1);
 }
 
 QTEST_MAIN(tst_qgpieseries)

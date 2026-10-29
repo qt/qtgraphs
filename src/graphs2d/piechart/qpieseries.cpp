@@ -1423,16 +1423,14 @@ void QPieSeriesPrivate::updateData(bool clearHidden)
         emit q->sumChanged();
     }
 
-    // nothing to show..
-    if (qFuzzyIsNull(m_sum))
-        return;
-
-    // update slice attributes
+    // update slice attributes. With nothing to show (sum is 0) the slices collapse to zero size, and
+    // the view still needs to be redrawn.
+    const bool hasSum = !qFuzzyIsNull(m_sum);
     qreal sliceAngle = m_pieStartAngle;
     qreal pieSpan = m_pieEndAngle - m_pieStartAngle;
     for (QPieSlice *s : std::as_const(m_slices)) {
         QPieSlicePrivate *d = s->d_func();
-        d->setPercentage(s->value() / m_sum);
+        d->setPercentage(hasSum ? s->value() / m_sum : 0.0);
         d->setStartAngle(sliceAngle);
         d->setAngleSpan(pieSpan * s->percentage());
         sliceAngle += s->angleSpan();
