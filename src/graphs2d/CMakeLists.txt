@@ -30,6 +30,9 @@ else()
             axis/axisgrid.cpp axis/axisgrid_p.h
             axis/axisticker.cpp axis/axisticker_p.h
             axis/axisline.cpp axis/axisline_p.h
+            axis/software/softwareaxisgrid.cpp axis/software/softwareaxisgrid_p.h
+            axis/software/softwareaxisticker.cpp axis/software/softwareaxisticker_p.h
+            axis/software/softwareaxisline.cpp axis/software/softwareaxisline_p.h
             axis/valueaxis/qvalueaxis.cpp axis/valueaxis/qvalueaxis.h axis/valueaxis/qvalueaxis_p.h
             axis/logvalueaxis/qlogvalueaxis.cpp axis/logvalueaxis/qlogvalueaxis.h axis/logvalueaxis/qlogvalueaxis_p.h
             axis/datetimeaxis/qdatetimeaxis.h axis/datetimeaxis/qdatetimeaxis.cpp axis/datetimeaxis/qdatetimeaxis_p.h
