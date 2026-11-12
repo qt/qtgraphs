@@ -51,8 +51,6 @@ public:
     void handlePinchScale(qreal delta);
     void handlePinchGrab(QPointingDevice::GrabTransition transition, QEventPoint point);
 
-Q_SIGNALS:
-
 private:
     friend class QGraphsView;
     friend class BarsRenderer;
@@ -107,12 +105,17 @@ private:
     };
 
     void populateAxisItems();
+    void ensureAxisItems();
     void updateAxis();
     void updateAxisTickers();
     void updateAxisTickersShadow();
     void updateAxisGrid();
     void updateAxisGridShadow();
     void updateAxisTitles();
+
+    AbstractAxisGrid *createAxisGrid();
+    AbstractAxisTicker *createAxisTicker();
+    AbstractAxisLine *createAxisLine();
 
     bool hasAxisTitle(const AxisProperties &ax) const;
     bool isAxisBottomOrRight(const AxisProperties &ax) const;
@@ -163,6 +166,8 @@ private:
     QGraphsTheme *theme() const;
     bool m_initialized = false;
     bool m_wasVertical = false;
+
+    bool m_axisItemsPopulated = false;
 
     QList<AxisProperties> m_axes1;
     QList<AxisProperties> m_axes2;
