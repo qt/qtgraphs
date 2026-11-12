@@ -23,6 +23,9 @@
 #include <QtGraphs/private/axisticker_p.h>
 #include <QtGraphs/private/axisline_p.h>
 #include <QtGraphs/private/axisgrid_p.h>
+#include <QtGraphs/private/softwareaxisticker_p.h>
+#include <QtGraphs/private/softwareaxisline_p.h>
+#include <QtGraphs/private/softwareaxisgrid_p.h>
 
 QT_BEGIN_NAMESPACE
 
@@ -384,6 +387,11 @@ void AxisRenderer::onGrabChanged(QPointingDevice::GrabTransition transition, QEv
 
 void AxisRenderer::handlePolish()
 {
+    if (!window())
+        return;
+
+    ensureAxisItems();
+
     Q_TRACE_SCOPE(QGraphs2DAxisRendererHandlePolish, m_graph->orientation());
 
     if (m_graph->panStyle() != QGraphsView::PanStyle::None
@@ -399,6 +407,9 @@ void AxisRenderer::handlePolish()
 
 void AxisRenderer::populateAxisItems()
 {
+    if (!window())
+        return;
+
     // See if series is horizontal, so axis should also switch places.
     bool vertical = true;
     if (m_graph->orientation() == Qt::Orientation::Horizontal)
@@ -494,13 +505,13 @@ void AxisRenderer::populateAxisItems()
     }
 
     if (!m_axisGrid) {
-        m_axisGrid = new AxisGrid(this);
+        m_axisGrid = createAxisGrid();
         m_axisGrid->item()->setZ(-1);
         m_axisGrid->completeItem();
         m_axisGrid->setOrigo(0);
     }
     if (!m_axisGridShadow) {
-        m_axisGridShadow = new AxisGrid(this);
+        m_axisGridShadow = createAxisGrid();
         m_axisGridShadow->item()->setZ(-3);
         m_axisGridShadow->completeItem();
         m_axisGridShadow->setOrigo(0);
@@ -576,12 +587,12 @@ void AxisRenderer::populateAxisItems()
         auto& ax = (*m_vertAxes)[i];
 
         if (!ax.line) {
-            ax.line = new AxisLine(this);
+            ax.line = createAxisLine();
             ax.line->item()->setZ(-1);
             ax.line->completeItem();
         }
         if (!ax.ticker) {
-            ax.ticker = new AxisTicker(this);
+            ax.ticker = createAxisTicker();
             ax.ticker->item()->setZ(-2);
             ax.ticker->setOrigo(0);
             // TODO: Configurable in theme or axis?
@@ -589,12 +600,12 @@ void AxisRenderer::populateAxisItems()
             ax.ticker->completeItem();
         }
         if (!ax.lineShadow) {
-            ax.lineShadow = new AxisLine(this);
+            ax.lineShadow = createAxisLine();
             ax.lineShadow->item()->setZ(-3);
             ax.lineShadow->completeItem();
         }
         if (!ax.tickerShadow) {
-            ax.tickerShadow = new AxisTicker(this);
+            ax.tickerShadow = createAxisTicker();
             ax.tickerShadow->item()->setZ(-3);
             ax.tickerShadow->setOrigo(0);
             // TODO: Configurable in theme or axis?
@@ -607,13 +618,13 @@ void AxisRenderer::populateAxisItems()
         auto& ax = (*m_horzAxes)[i];
 
         if (!ax.line) {
-            ax.line = new AxisLine(this);
+            ax.line = createAxisLine();
             ax.line->item()->setZ(-1);
             ax.line->setIsHorizontal(true);
             ax.line->completeItem();
         }
         if (!ax.ticker) {
-            ax.ticker = new AxisTicker(this);
+            ax.ticker = createAxisTicker();
             ax.ticker->item()->setZ(-2);
             ax.ticker->setIsHorizontal(true);
             ax.ticker->setOrigo(0);
@@ -622,13 +633,13 @@ void AxisRenderer::populateAxisItems()
             ax.ticker->completeItem();
         }
         if (!ax.lineShadow) {
-            ax.lineShadow = new AxisLine(this);
+            ax.lineShadow = createAxisLine();
             ax.lineShadow->item()->setZ(-3);
             ax.lineShadow->setIsHorizontal(true);
             ax.lineShadow->completeItem();
         }
         if (!ax.tickerShadow) {
-            ax.tickerShadow = new AxisTicker(this);
+            ax.tickerShadow = createAxisTicker();
             ax.tickerShadow->item()->setZ(-3);
             ax.tickerShadow->setIsHorizontal(true);
             ax.tickerShadow->setOrigo(0);
@@ -637,10 +648,20 @@ void AxisRenderer::populateAxisItems()
             ax.tickerShadow->completeItem();
         }
     }
+    m_axisItemsPopulated = true;
+}
+
+void AxisRenderer::ensureAxisItems()
+{
+    if (!m_axisItemsPopulated)
+        populateAxisItems();
 }
 
 void AxisRenderer::updateAxis()
 {
+    if (!window())
+        return;
+
     if (!theme())
         return;
 
@@ -1536,6 +1557,40 @@ void AxisRenderer::updateAxisTitles()
             ax.title->setVisible(false);
         }
     }
+}
+
+AbstractAxisGrid *AxisRenderer::createAxisGrid()
+{
+    AbstractAxisGrid *axisGrid = nullptr;
+    QSGRendererInterface::GraphicsApi api = window()->rendererInterface()->graphicsApi();
+    if (api != QSGRendererInterface::GraphicsApi::Software)
+        axisGrid = new AxisGrid(this);
+    else
+        axisGrid = new SoftwareAxisGrid(this);
+
+    return axisGrid;
+}
+
+AbstractAxisTicker *AxisRenderer::createAxisTicker()
+{
+    AbstractAxisTicker *axisTicker = nullptr;
+    QSGRendererInterface::GraphicsApi api = window()->rendererInterface()->graphicsApi();
+    if (api != QSGRendererInterface::GraphicsApi::Software)
+        axisTicker = new AxisTicker(this);
+    else
+        axisTicker = new SoftwareAxisTicker(this);
+    return axisTicker;
+}
+
+AbstractAxisLine *AxisRenderer::createAxisLine()
+{
+    AbstractAxisLine *axisLine = nullptr;
+    QSGRendererInterface::GraphicsApi api = window()->rendererInterface()->graphicsApi();
+    if (api != QSGRendererInterface::GraphicsApi::Software)
+        axisLine = new AxisLine(this);
+    else
+        axisLine = new SoftwareAxisLine(this);
+    return axisLine;
 }
 
 void AxisRenderer::updateAxisLabelItems(QList<QQuickItem *> &textItems,

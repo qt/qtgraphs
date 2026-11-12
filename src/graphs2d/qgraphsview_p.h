@@ -240,6 +240,9 @@ protected:
     void wheelEvent(QWheelEvent *event) override;
     QSGNode *updatePaintNode(QSGNode *oldNode, QQuickItem::UpdatePaintNodeData *updatePaintNodeData) override;
     void updatePolish() override;
+    void itemChange(QQuickItem::ItemChange change, const QQuickItem::ItemChangeData &value) override;
+    void handleSceneGraphInitialized();
+    void onSceneGraphReady();
 
 Q_SIGNALS:
     void themeChanged();

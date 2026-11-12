@@ -37,6 +37,7 @@
 #include "qcpainteritem_p.h"
 #endif
 #include <QTimer>
+#include <QtQuick/qquickwindow.h>
 #include <QtQuick/private/qquickpinchhandler_p.h>
 #include <QtQuick/private/qquickrectangle_p.h>
 #include <QtCore/qset.h>
@@ -1233,6 +1234,43 @@ void QGraphsView::updatePolish()
     if (m_painterItem)
         m_painterItem->update();
 #endif
+}
+
+void QGraphsView::itemChange(ItemChange change, const ItemChangeData &value)
+{
+    if (change == ItemSceneChange && value.window) {
+        if (value.window->isSceneGraphInitialized()) {
+            onSceneGraphReady();
+        } else {
+            QObject::connect(
+                value.window,
+                &QQuickWindow::sceneGraphInitialized,
+                this,
+                &QGraphsView::handleSceneGraphInitialized,
+                Qt::SingleShotConnection);
+        }
+    }
+
+    QQuickItem::itemChange(change, value);
+}
+
+void QGraphsView::handleSceneGraphInitialized() {
+    if (!window() || sender() != window())
+        return;
+
+    onSceneGraphReady();
+}
+
+void QGraphsView::onSceneGraphReady() {
+    if (!isComponentComplete())
+        return;
+
+    if (m_axisRenderer) {
+        m_axisRenderer->initialize();
+        updateComponentSizes();
+    }
+
+    polish();
 }
 
 void QGraphsView::polishAndUpdate()
