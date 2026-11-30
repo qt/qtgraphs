@@ -819,23 +819,32 @@ bool AxisRenderer::isAxisBottomOrRight(const AxisProperties &ax) const
     return ax.axis->alignment() == Qt::AlignBottom || ax.axis->alignment() == Qt::AlignRight;
 }
 
-// Space reserved between a titled axis and whatever comes next (another axis, or the outer
-// view margin). Grows past the default margin only when the title itself needs more room.
+
+// Space reserved between a titled axis and the next axis stacked outside it. The title is placed
+// entirely outside the axis' labelsRect, with the spacing on both sides: towards its own labels
+// and towards the next axis. Untitled axes reserve nothing.
 qreal AxisRenderer::titleGap(const AxisProperties &ax) const
 {
     if (!hasAxisTitle(ax))
         return 0;
-    return qMax(m_graph->m_defaultAxisTitleMargin, ax.titleSize);
+    return ax.titleSize + 2 * m_graph->m_defaultAxisTitleSpacing;
 }
 
-// How far the title extends past the outer edge of the axis' labelsRect, i.e. beyond where a
-// default-sized title would end.
+// How far the title extends past the outer edge of the axis' labelsRect.
 qreal AxisRenderer::titleOutwardExtent(const AxisProperties &ax) const
 {
     if (!hasAxisTitle(ax))
         return 0;
-    const qreal margin = m_graph->m_defaultAxisTitleMargin;
-    return ax.titleSize <= margin ? ax.titleSize * 0.5 : ax.titleSize - margin * 0.5;
+    return ax.titleSize + m_graph->m_defaultAxisTitleSpacing;
+}
+
+// Height of the title's ink, which excludes the font's internal leading, ascent and descent
+// space. Titles are placed by their ink, so the gap to the labels doesn't grow with font size.
+qreal AxisRenderer::titleInkHeight(const AxisProperties &ax) const
+{
+    if (!hasAxisTitle(ax))
+        return 0;
+    return QFontMetricsF(ax.axis->titleFont()).tightBoundingRect(ax.axis->titleText()).height();
 }
 
 // Builds a printf-style spec combining decimals with the axis label format so it can be
@@ -862,7 +871,7 @@ void AxisRenderer::updateAxisMeasurements()
 
     for (auto &ax : *m_vertAxes) {
         ax.labelSize = 0;
-        ax.titleSize = hasAxisTitle(ax) ? QFontMetricsF(ax.axis->titleFont()).height() : 0;
+        ax.titleSize = titleInkHeight(ax);
     }
 
     for (auto &ax : *m_vertAxes) {
@@ -909,6 +918,13 @@ void AxisRenderer::updateAxisMeasurements()
             ax.labelSize = qMax(ax.labelSize,
                                 yFontMetrics.horizontalAdvance(
                                     formatValueLabel(vaxis->max(), spec, QLatin1StringView("f"))));
+            // Panning and zooming can show labels outside min..max, such as negative values.
+            ax.labelSize = qMax(ax.labelSize,
+                                yFontMetrics.horizontalAdvance(
+                                    formatValueLabel(ax.minValue, spec, QLatin1StringView("f"))));
+            ax.labelSize = qMax(ax.labelSize,
+                                yFontMetrics.horizontalAdvance(
+                                    formatValueLabel(ax.maxValue, spec, QLatin1StringView("f"))));
         } else if (auto vaxis = qobject_cast<QDateTimeAxis *>(ax.axis)) {
             // Todo: make constant for all axis, or clamp in class? (QTBUG-124736)
             const double MAX_DIVS = 100.0;
@@ -1002,8 +1018,11 @@ void AxisRenderer::updateAxisMeasurements()
 #endif
     }
 
-    for (auto &ax : *m_horzAxes)
-        ax.titleSize = hasAxisTitle(ax) ? QFontMetricsF(ax.axis->titleFont()).height() : 0;
+    const qreal xLabelHeight = QFontMetricsF(theme()->axisXLabelFont()).height();
+    for (auto &ax : *m_horzAxes) {
+        ax.labelSize = 0;
+        ax.titleSize = titleInkHeight(ax);
+    }
 
     for (auto&& ax : *m_horzAxes) {
         if (auto haxis = qobject_cast<QValueAxis *>(ax.axis)) {
@@ -1037,7 +1056,6 @@ void AxisRenderer::updateAxisMeasurements()
             ax.subGridScale = axisHorizontalSubTickCount > 0
                                   ? 1.0 / (axisHorizontalSubTickCount + 1)
                                   : 1.0;
-
         } else if (auto haxis = qobject_cast<QDateTimeAxis *>(ax.axis)) {
             const double MAX_DIVS = 100.0;
 
@@ -1070,7 +1088,6 @@ void AxisRenderer::updateAxisMeasurements()
                                                  ? 1.0 / (axisHorizontalSubTickCount + 1)
                                                  : 1.0;
             ax.tickCount = tickCount;
-
         } else if (auto haxis = qobject_cast<QLogValueAxis *>(ax.axis)) {
             ax.isLogarithmic = true;
             ax.logBase = haxis->base();
@@ -1107,12 +1124,9 @@ void AxisRenderer::updateAxisMeasurements()
             ax.valueRange = ax.maxValue - ax.minValue;
         }
 #endif
-    }
 
-    // Add some arbitrary margin so that labels don't touch the title
-    for (auto &ax : *m_vertAxes) {
-        if (ax.labelSize > 0)
-            ax.labelSize += 8;
+        if (ax.axis && ax.axis->labelsVisible())
+            ax.labelSize = xLabelHeight;
     }
 
     // Calculate space needed for each axis
@@ -1488,6 +1502,13 @@ void AxisRenderer::updateAxisGridShadow()
     }
 }
 
+// The title's ink in the title item's unrotated coordinates. Only the vertical extent is used.
+QRectF AxisRenderer::titleInkRect(const AxisProperties &ax) const
+{
+    const QRectF tight = QFontMetricsF(ax.title->font()).tightBoundingRect(ax.title->text());
+    return tight.translated(0, ax.title->baselineOffset());
+}
+
 void AxisRenderer::updateAxisTitles()
 {
     for (auto &&ax : *m_horzAxes) {
@@ -1507,15 +1528,14 @@ void AxisRenderer::updateAxisTitles()
             // setFont()/setText() above must run before width()/height() are read below, so
             // the position is computed from the title's up-to-date size, not last frame's.
             const QRectF &xAxisRect = ax.labelsRect;
-            const qreal offset = qMax(0.0, ax.title->height() - m_graph->m_defaultAxisTitleMargin)
-                                  * 0.5;
-            if (ax.axis->alignment() == Qt::AlignTop || ax.axis->alignment() == Qt::AlignLeft) {
-                ax.title->setY(xAxisRect.y() - ax.title->height() * 0.5 - offset);
-            }
-            else {
-                ax.title->setY(xAxisRect.y() + xAxisRect.height() - ax.title->height() * 0.5
-                                + offset);
-            }
+            const qreal spacing = m_graph->m_defaultAxisTitleSpacing;
+            const QRectF ink = titleInkRect(ax);
+            // The title's ink sits entirely outside the labels, on the outer edge of
+            // labelsRect: the top edge for top axes, the bottom edge for bottom axes.
+            if (ax.axis->alignment() == Qt::AlignTop || ax.axis->alignment() == Qt::AlignLeft)
+                ax.title->setY(xAxisRect.y() - spacing - ink.bottom());
+            else
+                ax.title->setY(xAxisRect.bottom() + spacing - ink.top());
 
             ax.title->setX((2 * xAxisRect.x() - ax.title->width() + xAxisRect.width()) * 0.5);
             ax.title->setVisible(true);
@@ -1541,14 +1561,20 @@ void AxisRenderer::updateAxisTitles()
             // setFont()/setText() above must run before width()/height() are read below, so
             // the position is computed from the title's up-to-date size, not last frame's.
             const QRectF &yAxisRect = ax.labelsRect;
-            // The title is rotated -90 degrees around its center, so its footprint along X is
-            // its (pre-rotation) height, not its width.
-            const qreal offset = qMax(0.0, ax.title->height() - m_graph->m_defaultAxisTitleMargin)
-                                  * 0.5;
+            const qreal spacing = m_graph->m_defaultAxisTitleSpacing;
+            // The title is rotated -90 degrees around its center, so its unrotated top faces
+            // left and its bottom faces right: an unrotated y offset from the center becomes an
+            // x offset. The title's ink sits entirely outside the labels, on the outer edge of
+            // labelsRect: the left edge for left axes, the right edge for right axes.
+            // QQuickItem::x() is for the unrotated item.
+            const QRectF ink = titleInkRect(ax);
+            const qreal halfHeight = ax.title->height() * 0.5;
+            qreal centerX;
             if (ax.axis->alignment() == Qt::AlignRight || ax.axis->alignment() == Qt::AlignBottom)
-                ax.title->setX(yAxisRect.x() + yAxisRect.width() - ax.title->width() * 0.5 + offset);
+                centerX = yAxisRect.right() + spacing - (ink.top() - halfHeight);
             else
-                ax.title->setX(yAxisRect.x() - ax.title->width() * 0.5 - offset);
+                centerX = yAxisRect.x() - spacing - (ink.bottom() - halfHeight);
+            ax.title->setX(centerX - ax.title->width() * 0.5);
 
             ax.title->setY((2 * yAxisRect.y() - ax.title->height() + yAxisRect.height()) * 0.5);
             ax.title->setRotation(-90);
