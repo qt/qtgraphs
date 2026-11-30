@@ -316,7 +316,9 @@ private:
     static constexpr qreal m_defaultAxisLabelsHeight = 25;
     static constexpr qreal m_defaultAxisXLabelsMargin = 0;
     static constexpr qreal m_defaultAxisYLabelsMargin = 5;
-    static constexpr qreal m_defaultAxisTitleMargin = 25;
+    // Distance between the outer edge of an axis' labels and its title's ink, and between
+    // stacked axes.
+    static constexpr qreal m_defaultAxisTitleSpacing = 8;
 
     AxisRenderer *m_axisRenderer = nullptr;
     BarsRenderer *m_barsRenderer = nullptr;
