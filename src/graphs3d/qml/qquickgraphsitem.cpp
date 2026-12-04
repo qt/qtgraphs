@@ -667,7 +667,11 @@ QQuickGraphsItem::QQuickGraphsItem(QQuickItem *parent)
     connect(m_scene,
             &Q3DScene::graphPositionQueryChanged,
             this,
-            &QQuickGraphsItem::handleQueryPositionChanged);
+            &QQuickGraphsItem::handleGraphQueryPositionChanged);
+    connect(m_scene,
+            &Q3DScene::selectionQueryPositionChanged,
+            this,
+            &QQuickGraphsItem::handleSelectionQueryPositionChanged);
     connect(m_scene, &Q3DScene::primarySubViewportChanged,
             this,
             &QQuickGraphsItem::handlePrimarySubViewportChanged);
@@ -891,17 +895,27 @@ void QQuickGraphsItem::handleSeriesVisibilityChanged(bool visible)
     handleSeriesVisibilityChangedBySender(sender());
 }
 
+void QQuickGraphsItem::handleItemLabelVisibleChanged(bool visible)
+{
+    handleItemLabelVisibleChangedBySender(visible, sender());
+}
+
 void QQuickGraphsItem::handleRequestShadowQuality(QtGraphs3D::ShadowQuality quality)
 {
     setShadowQuality(quality);
 }
 
-void QQuickGraphsItem::handleQueryPositionChanged(QPoint position)
+void QQuickGraphsItem::handleGraphQueryPositionChanged(QPoint position)
 {
     QVector3D data = graphPositionAt(position);
     setGraphPositionQueryPending(false);
     setQueriedGraphPosition(data);
     emit queriedGraphPositionChanged(data);
+}
+
+void QQuickGraphsItem::handleSelectionQueryPositionChanged(QPoint position)
+{
+    doPicking(position);
 }
 
 void QQuickGraphsItem::handlePrimarySubViewportChanged(const QRect rect)
@@ -1245,7 +1259,7 @@ void QQuickGraphsItem::emitNeedRender()
 void QQuickGraphsItem::handleThemeColorStyleChanged(QGraphsTheme::ColorStyle style)
 {
     // Set value for series that have not explicitly set this value
-    for (QAbstract3DSeries *series : m_seriesList) {
+    for (QAbstract3DSeries *series : std::as_const(m_seriesList)) {
         if (!series->d_func()->m_themeTracker.colorStyleOverride) {
             series->setColorStyle(style);
             series->d_func()->m_themeTracker.colorStyleOverride = false;
@@ -1262,7 +1276,7 @@ void QQuickGraphsItem::handleThemeBaseColorsChanged(const QList<QColor> &colors)
     if (!colors.size())
         return;
 
-    for (QAbstract3DSeries *series : m_seriesList) {
+    for (QAbstract3DSeries *series : std::as_const(m_seriesList)) {
         if (!series->d_func()->m_themeTracker.baseColorOverride) {
             series->setBaseColor(colors.at(colorIdx));
             series->d_func()->m_themeTracker.baseColorOverride = false;
@@ -1279,7 +1293,7 @@ void QQuickGraphsItem::handleThemeBaseGradientsChanged(const QList<QLinearGradie
 {
     int gradientIdx = 0;
     // Set value for series that have not explicitly set this value
-    for (QAbstract3DSeries *series : m_seriesList) {
+    for (QAbstract3DSeries *series : std::as_const(m_seriesList)) {
         if (!series->d_func()->m_themeTracker.baseGradientOverride) {
             series->setBaseGradient(gradients.at(gradientIdx));
             series->d_func()->m_themeTracker.baseGradientOverride = false;
@@ -1294,7 +1308,7 @@ void QQuickGraphsItem::handleThemeBaseGradientsChanged(const QList<QLinearGradie
 void QQuickGraphsItem::handleThemeSingleHighlightColorChanged(QColor color)
 {
     // Set value for series that have not explicitly set this value
-    for (QAbstract3DSeries *series : m_seriesList) {
+    for (QAbstract3DSeries *series : std::as_const(m_seriesList)) {
         if (!series->d_func()->m_themeTracker.singleHighlightColorOverride) {
             series->setSingleHighlightColor(color);
             series->d_func()->m_themeTracker.singleHighlightColorOverride = false;
@@ -1306,7 +1320,7 @@ void QQuickGraphsItem::handleThemeSingleHighlightColorChanged(QColor color)
 void QQuickGraphsItem::handleThemeSingleHighlightGradientChanged(const QLinearGradient &gradient)
 {
     // Set value for series that have not explicitly set this value
-    for (QAbstract3DSeries *series : m_seriesList) {
+    for (QAbstract3DSeries *series : std::as_const(m_seriesList)) {
         if (!series->d_func()->m_themeTracker.singleHighlightGradientOverride) {
             series->setSingleHighlightGradient(gradient);
             series->d_func()->m_themeTracker.singleHighlightGradientOverride = false;
@@ -1318,7 +1332,7 @@ void QQuickGraphsItem::handleThemeSingleHighlightGradientChanged(const QLinearGr
 void QQuickGraphsItem::handleThemeMultiHighlightColorChanged(QColor color)
 {
     // Set value for series that have not explicitly set this value
-    for (QAbstract3DSeries *series : m_seriesList) {
+    for (QAbstract3DSeries *series : std::as_const(m_seriesList)) {
         if (!series->d_func()->m_themeTracker.multiHighlightColorOverride) {
             series->setMultiHighlightColor(color);
             series->d_func()->m_themeTracker.multiHighlightColorOverride = false;
@@ -1330,7 +1344,7 @@ void QQuickGraphsItem::handleThemeMultiHighlightColorChanged(QColor color)
 void QQuickGraphsItem::handleThemeMultiHighlightGradientChanged(const QLinearGradient &gradient)
 {
     // Set value for series that have not explicitly set this value
-    for (QAbstract3DSeries *series : m_seriesList) {
+    for (QAbstract3DSeries *series : std::as_const(m_seriesList)) {
         if (!series->d_func()->m_themeTracker.multiHighlightGradientOverride) {
             series->setMultiHighlightGradient(gradient);
             series->d_func()->m_themeTracker.multiHighlightGradientOverride = false;
@@ -1379,6 +1393,10 @@ void QQuickGraphsItem::insertSeries(qsizetype index, QAbstract3DSeries *series)
                              &QAbstract3DSeries::visibleChanged,
                              this,
                              &QQuickGraphsItem::handleSeriesVisibilityChanged);
+            QObject::connect(series,
+                             &QAbstract3DSeries::itemLabelVisibleChanged,
+                             this,
+                             &QQuickGraphsItem::handleItemLabelVisibleChanged);
             series->d_func()->resetToTheme(*theme(), oldSize, false);
         }
         if (series->isVisible())
@@ -1920,8 +1938,11 @@ qsizetype QQuickGraphsItem::addCustomItem(QCustom3DItem *item)
 
 void QQuickGraphsItem::deleteCustomItems()
 {
-    for (QCustom3DItem *item : m_customItems)
+    for (QCustom3DItem *item : std::as_const(m_customItems)) {
+        if (m_customItemList.contains(item))
+            m_customItemList[item]->deleteLater();
         delete item;
+    }
     m_customItems.clear();
     m_isCustomDataDirty = true;
     emitNeedRender();
@@ -1962,13 +1983,18 @@ void QQuickGraphsItem::updateCustomItem()
 
 void QQuickGraphsItem::removeCustomItems()
 {
+    deleteCustomItems();
     m_customItemList.clear();
     m_customLabelList.clear();
-    deleteCustomItems();
 }
 
 void QQuickGraphsItem::removeCustomItem(QCustom3DItem *item)
 {
+    if (!item) {
+        qWarning("%s invalid item", qUtf8Printable(QLatin1String(__func__)));
+        return;
+    }
+
     if (isCustomLabelItem(item)) {
         m_customLabelList.remove(static_cast<QCustom3DLabel *>(item));
     } else if (isCustomVolumeItem(item)) {
@@ -1979,8 +2005,10 @@ void QQuickGraphsItem::removeCustomItem(QCustom3DItem *item)
             m_customVolumes.remove(volume);
         }
     } else {
-        m_customItemList[item]->deleteLater();
-        m_customItemList.remove(item);
+        if (m_customItemList.contains(item)) {
+            m_customItemList[item]->deleteLater();
+            m_customItemList.remove(item);
+        }
     }
     deleteCustomItem(item);
 }

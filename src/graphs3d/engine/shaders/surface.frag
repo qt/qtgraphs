@@ -8,7 +8,12 @@ void MAIN()
 {
     if (any(greaterThan(UV, vec2(1.01))) || abs(VAR_WORLD_POSITION.y) > graphHeight)
         discard;
+
+    if (texture(height, UV).a != 1.0)
+        discard;
+
     vec3 color;
+
     vec2 gradientUV;
     switch (colorStyle) {
     case 0: //Object gradient

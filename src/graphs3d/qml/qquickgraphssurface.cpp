@@ -9,6 +9,7 @@
 #include "qgraphsinputhandler_p.h"
 #include "qquickgraphssurface_p.h"
 #include "qquickgraphstexturedata_p.h"
+#include "qsurface3dseries.h"
 #include "qsurface3dseries_p.h"
 #include "qsurfacedataproxy_p.h"
 #include "qvalue3daxis_p.h"
@@ -807,6 +808,17 @@ void QQuickGraphsSurface::handleSeriesVisibilityChangedBySender(QObject *sender)
     setSelectedPoint(m_selectedPoint, m_selectedSeries, false);
 }
 
+void QQuickGraphsSurface::handleItemLabelVisibleChangedBySender(bool visible, QObject *sender)
+{
+    auto series = static_cast<QSurface3DSeries *>(sender);
+
+    if (series == m_selectedSeries) {
+        itemLabel()->setVisible(visible);
+        if (auto label = sliceItemLabel(); label && isSlicingActive())
+            label->setVisible(visible);
+    }
+}
+
 void QQuickGraphsSurface::setFlipHorizontalGrid(bool flip)
 {
     if (m_flipHorizontalGrid != flip) {
@@ -1452,7 +1464,14 @@ void QQuickGraphsSurface::updateModel(SurfaceModel *model)
             const QSurfaceDataRow &row = array.at(i);
             for (int j = columnStart; j < columnLimit; j++) {
                 QVector3D pos = getNormalizedVertex(row.at(j), isPolar(), false);
-                heights.push_back(QVector4D(pos, .0f));
+                float alpha = 1.0f;
+                for (int axis = 0; axis < 3; axis++) {
+                    if (qIsNaN(pos[axis])) {
+                        pos[axis] = 0;
+                        alpha = .0f;
+                    }
+                }
+                heights.push_back(QVector4D(pos, alpha));
                 SurfaceVertex vertex;
                 vertex.position = pos;
                 vertex.uv = QVector2D(j * uvX, i * uvY);
@@ -1499,6 +1518,11 @@ void QQuickGraphsSurface::updateModel(SurfaceModel *model)
                 for (int j = 0; j < columnCount; j++) {
                     SurfaceVertex vertex;
                     QVector3D pos = getNormalizedVertex(row.at(j), isPolar(), false);
+
+                    for (int axis = 0; axis < 3; axis++) {
+                        if (qIsNaN(pos[axis]))
+                            pos[axis] = 0;
+                    }
                     vertex.position = pos;
                     float uStep = model->ascendingX ? j * uvX : 1 - (j * uvX);
                     float vStep = model->ascendingZ ? i * uvY : 1 - (i * uvY);
@@ -1800,9 +1824,16 @@ QVector3D QQuickGraphsSurface::getNormalizedVertex(const QSurfaceDataItem &data,
     QValue3DAxis *axisYValue = static_cast<QValue3DAxis *>(axisY());
     QValue3DAxis *axisZValue = static_cast<QValue3DAxis *>(axisZ());
 
-    float normalizedX = axisXValue->positionAt(data.x());
+    bool xReversed = axisXValue->reversed();
+    bool yReversed = axisYValue->reversed();
+    bool zReversed = axisZValue->reversed();
+
+    float normalizedX = xReversed ? 1.f - axisXValue->positionAt(data.x())
+                                  : axisXValue->positionAt(data.x());
     float normalizedY;
-    float normalizedZ = axisZValue->positionAt(data.z());
+    float normalizedZ = zReversed ? 1.f - axisZValue->positionAt(data.z())
+                                  : axisZValue->positionAt(data.z());
+
     // TODO : Need to handle, flipXZ
 
     float scale, translate;
@@ -1818,7 +1849,8 @@ QVector3D QQuickGraphsSurface::getNormalizedVertex(const QSurfaceDataItem &data,
         normalizedZ = normalizedZ * -scale * 2.0f + translate;
     }
     scale = translate = this->scale().y();
-    normalizedY = axisYValue->positionAt(data.y()) * scale * 2.0f - translate;
+    float yval = (yReversed ? axisYValue->max() - data.y() : data.y());
+    normalizedY = axisYValue->positionAt(yval) * scale * 2.0f - translate;
     return QVector3D(normalizedX, normalizedY, normalizedZ);
 }
 
