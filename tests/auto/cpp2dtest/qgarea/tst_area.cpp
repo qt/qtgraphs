@@ -8,6 +8,9 @@
 #endif
 #include <QtGraphs/QValueAxis>
 #include <QtQml/QQmlComponent>
+#include <QtQml/QQmlEngine>
+#include <QtQuick/QQuickWindow>
+#include <QtQuickShapes/private/qquickshape_p.h>
 #include <QtTest/QtTest>
 
 class tst_area : public QObject
@@ -28,6 +31,10 @@ private slots:
     void initializePropertiesWithSpline();
 #endif
     void invalidProperties();
+
+#if QT_CONFIG(graphs_2d_high_quality_backend)
+    void largeXValuesKeepPrecision();
+#endif
 
 private:
     QAreaSeries *m_series;
@@ -235,6 +242,89 @@ void tst_area::invalidProperties()
     m_series->setValuesMultiplier(-1.0); // range 0...1
     QCOMPARE(m_series->valuesMultiplier(), 0.0);
 }
+
+#if QT_CONFIG(graphs_2d_high_quality_backend)
+static QList<QQuickShapePath *> shapePaths(QQuickItem *item)
+{
+    QList<QQuickShapePath *> paths;
+    if (auto shape = qobject_cast<QQuickShape *>(item))
+        paths += shape->findChildren<QQuickShapePath *>();
+    const auto children = item->childItems();
+    for (QQuickItem *child : children)
+        paths += shapePaths(child);
+    return paths;
+}
+
+void tst_area::largeXValuesKeepPrecision()
+{
+    // x values in the range of milliseconds since the epoch, as used for timestamps.
+    // A float only resolves steps of about 131 seconds at this magnitude, so converting the
+    // coordinates to float collapsed neighbouring points onto the same x position.
+    constexpr qreal start = 1.8e12;
+    constexpr qreal step = 30 * 1000; // 30 seconds
+    constexpr int count = 240;        // 2 hours
+
+    QQuickWindow window;
+    window.resize(800, 400);
+
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData(R"(
+        import QtQuick
+        import QtGraphs
+        GraphsView {
+            axisX: ValueAxis { objectName: "axisX" }
+            axisY: ValueAxis { max: 10 }
+            AreaSeries {
+                upperSeries: LineSeries { objectName: "upperSeries" }
+            }
+        }
+    )",
+                      QUrl());
+    std::unique_ptr<QQuickItem> graph(qobject_cast<QQuickItem *>(component.create()));
+    QVERIFY2(graph, qPrintable(component.errorString()));
+
+    auto axisX = graph->findChild<QValueAxis *>("axisX");
+    QVERIFY(axisX);
+    axisX->setRange(start, start + (count - 1) * step);
+
+    auto upperSeries = graph->findChild<QLineSeries *>("upperSeries");
+    QVERIFY(upperSeries);
+    QList<QPointF> points;
+    for (int i = 0; i < count; ++i)
+        points.append(QPointF(start + i * step, 1 + i % 2));
+    upperSeries->replace(points);
+
+    graph->setSize(window.size());
+    graph->setParentItem(window.contentItem());
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+    QPainterPath path;
+    QTRY_VERIFY([&] {
+        const auto paths = shapePaths(graph.get());
+        for (QQuickShapePath *shapePath : paths) {
+            if (shapePath->path().elementCount() >= count) {
+                path = shapePath->path();
+                return true;
+            }
+        }
+        return false;
+    }());
+
+    // The first count elements are the points of the upper series, all equally far apart
+    const qreal expectedStep = path.elementAt(1).x - path.elementAt(0).x;
+    QVERIFY2(expectedStep > 0, "neighbouring points collapsed onto the same x position");
+    for (int i = 1; i < count; ++i) {
+        const qreal actualStep = path.elementAt(i).x - path.elementAt(i - 1).x;
+        QVERIFY2(qAbs(actualStep - expectedStep) < 0.01,
+                 qPrintable(QStringLiteral("point %1: step %2, expected %3")
+                                .arg(i)
+                                .arg(actualStep)
+                                .arg(expectedStep)));
+    }
+}
+#endif
 
 QTEST_MAIN(tst_area)
 #include "tst_area.moc"

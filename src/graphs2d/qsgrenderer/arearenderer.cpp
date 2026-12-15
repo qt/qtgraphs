@@ -201,8 +201,8 @@ void AreaRenderer::calculateRenderCoordinates(
     auto &axY = m_graph->m_axisRenderer->getAxisY(series);
     auto &axX = m_graph->m_axisRenderer->getAxisX(series);
 
-    float x = origX;
-    float y = origY;
+    qreal x = origX;
+    qreal y = origY;
 
     if (axX.isLogarithmic) {
         float logBase = log(axX.logBase);

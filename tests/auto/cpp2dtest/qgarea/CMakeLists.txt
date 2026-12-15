@@ -10,4 +10,7 @@ qt_internal_add_test(tst_qgarea2d
         Qt::Gui
         Qt::GuiPrivate
         Qt::Graphs
+        Qt::Qml
+        Qt::Quick
+        Qt::QuickShapesPrivate
 )
