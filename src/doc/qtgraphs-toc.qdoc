@@ -33,5 +33,32 @@
         \li \l {Qt Graphs Configure Options}{Configure Options}
         \li \l {Qt Graphs Known Issues}{Known Issues}
     \endlist
+*/
 
+/*!
+    \page qtgraphs-examples-toc.html
+    \title Qt Graphs examples topics
+
+    The following list has links to all the Qt Graphs examples, grouped by
+    category.
+
+    \list
+        \li \l {Qt Graphs Examples}{Examples}
+            \list
+                \li \l {Qt Graphs Examples for 2D}{2D Examples}
+                    \list
+                        \li QML
+                        \generatelist qtgraphs_qmlexamples
+                        \li Widgets
+                        \generatelist qtgraphs_examples
+                    \endlist
+                \li \l {Qt Graphs Examples for 3D}{3D Examples}
+                    \list
+                        \li QML
+                        \generatelist qtgraphs_qmlexamples_3D
+                        \li Widgets
+                        \generatelist qtgraphs_examples_3D
+                    \endlist
+            \endlist
+    \endlist
 */
