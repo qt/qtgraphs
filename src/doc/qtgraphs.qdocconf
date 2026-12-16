@@ -44,7 +44,7 @@ qhp.QtGraphs.subprojects.examples.sortPages          = true
 
 qhp.QtGraphs.subprojects.classes.title               = C++ Classes
 qhp.QtGraphs.subprojects.classes.indexTitle          = Qt Graphs C++ Classes
-qhp.QtGraphs.subprojects.classes.selectors           = class
+qhp.QtGraphs.subprojects.classes.selectors           = class namespace headerfile
 qhp.QtGraphs.subprojects.classes.sortPages           = true
 
 qhp.QtGraphs.subprojects.types.title                 = QML Types

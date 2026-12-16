@@ -6,6 +6,7 @@
     \qtcmakepackage Graphs
     \qtvariable graphs
     \title Qt Graphs Module
+    \meta {toc}{nonessential}
 
     \brief C++ classes for the Qt Graphs API.
 
@@ -16,6 +17,7 @@
     \qtcmakepackage GraphsWidgets
     \qtvariable graphswidgets
     \title Qt Graphs for Widgets
+    \meta {toc}{nonessential}
 
     \brief C++ classes for the Qt Graphs for 3D API used with widgets.
 
@@ -66,6 +68,7 @@
     \title Qt Graphs C++ Common Classes
     \group graphs_common
     \ingroup graphs
+    \meta {toc}{nonessential}
 
     \brief C++ classes for the Qt Graphs common API.
 
@@ -76,6 +79,7 @@
     \qmlmodule QtGraphs
     \title Qt Graphs for QML
     \brief QML types for the Qt Graphs API.
+    \meta {toc}{nonessential}
 
     To use the types in this module, import the module with the following line:
 
@@ -121,6 +125,7 @@
     \title Qt Graphs QML Common Types
     \group graphs_qml_common
     \ingroup graphs_qml
+    \meta {toc}{nonessential}
 
     \brief QML types for the Qt Graphs common API.
 
