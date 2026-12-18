@@ -1,13 +1,13 @@
 dependencies:
   ../qtbase:
-    ref: e31991f3a8757762180d008813b5e20996776cbf
+    ref: 133b288cd9aa124bd5a3619f593546348cc2d3ff
     required: true
   ../qtcanvaspainter:
-    ref: e31bce426d0169aace8bee399c8c3bb98f2a17bb
+    ref: 7e4a6e6328d7d2513bd38dad589c3152ba25a79c
     required: false
   ../qtdeclarative:
-    ref: 13b3b3338d6757b6939d37b1fd9f631543b86220
+    ref: b1b4a211dfef8cbd34e14a01eb4f9e7cbc2a6b7d
     required: true
   ../qtquick3d:
-    ref: 701494edeb51dcc3fe11b3add93a3d9adde0cc9a
+    ref: 250e326b6fb6691a6e5342738b7435879f12d5d3
     required: false
