@@ -6,9 +6,7 @@ project(hellographs LANGUAGES CXX)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
-set(CMAKE_AUTOUIC ON)
 
 if(NOT DEFINED INSTALL_EXAMPLESDIR)
   set(INSTALL_EXAMPLESDIR "examples")
@@ -17,6 +15,8 @@ endif()
 set(INSTALL_EXAMPLEDIR "${INSTALL_EXAMPLESDIR}")
 
 find_package(Qt6 COMPONENTS Core)
+
+qt_standard_project_setup()
 find_package(Qt6 COMPONENTS Gui)
 find_package(Qt6 COMPONENTS Quick)
 find_package(Qt6 COMPONENTS Graphs)
@@ -29,14 +29,14 @@ set_target_properties(hellographs PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(hellographs PUBLIC
-    Qt::Core
-    Qt::Gui
-    Qt::Quick
-    Qt::Graphs
+target_link_libraries(hellographs PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Quick
+    Qt6::Graphs
 )
 
-qt6_add_qml_module(hellographs
+qt_add_qml_module(hellographs
     URI HelloGraphsExample
     NO_RESOURCE_TARGET_PATH
     QML_FILES
