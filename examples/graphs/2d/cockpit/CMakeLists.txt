@@ -6,9 +6,7 @@ project(cockpit LANGUAGES CXX)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
-set(CMAKE_AUTOUIC ON)
 
 if(NOT DEFINED INSTALL_EXAMPLESDIR)
   set(INSTALL_EXAMPLESDIR "examples")
@@ -17,6 +15,8 @@ endif()
 set(INSTALL_EXAMPLEDIR "${INSTALL_EXAMPLESDIR}")
 
 find_package(Qt6 COMPONENTS Core)
+
+qt_standard_project_setup()
 find_package(Qt6 COMPONENTS Gui)
 find_package(Qt6 COMPONENTS Quick)
 find_package(Qt6 COMPONENTS Graphs)
@@ -30,15 +30,15 @@ set_target_properties(cockpit PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(cockpit PUBLIC
-    Qt::Core
-    Qt::Gui
-    Qt::Quick
-    Qt::Graphs
-    Qt::ShaderTools
+target_link_libraries(cockpit PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Quick
+    Qt6::Graphs
+    Qt6::ShaderTools
 )
 
-qt6_add_qml_module(cockpit
+qt_add_qml_module(cockpit
     URI CockpitExample
     NO_RESOURCE_TARGET_PATH
     QML_FILES
@@ -50,7 +50,7 @@ qt6_add_qml_module(cockpit
         qml/cockpit/ControlPanel.qml
 )
 
-qt6_add_shaders(cockpit "cockpit_shaders"
+qt_add_shaders(cockpit "cockpit_shaders"
     GLSL "300es, 330"
     PREFIX
         ""
@@ -60,7 +60,7 @@ qt6_add_shaders(cockpit "cockpit_shaders"
         qml/cockpit/pitchbar.frag
 )
 
-qt6_add_resources(cockpit "cockpit_resources"
+qt_add_resources(cockpit "cockpit_resources"
     PREFIX
         ""
     FILES
