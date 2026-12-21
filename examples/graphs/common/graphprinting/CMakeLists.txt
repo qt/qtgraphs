@@ -23,15 +23,15 @@ set_target_properties(graphprinting PROPERTIES
 )
 
 target_link_libraries(graphprinting PRIVATE
-    Qt::Core
-    Qt::Gui
-    Qt::Quick
-    Qt::Graphs
-    Qt::PrintSupport
-    Qt::GuiPrivate
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Quick
+    Qt6::Graphs
+    Qt6::PrintSupport
+    Qt6::GuiPrivate
 )
 
-qt6_add_qml_module(graphprinting
+qt_add_qml_module(graphprinting
     URI GraphPrintingExample
     SOURCES
         graphprinter.h graphprinter.cpp

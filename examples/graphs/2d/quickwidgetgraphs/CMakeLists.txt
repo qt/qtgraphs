@@ -6,9 +6,7 @@ project(quickwidgetgraphs LANGUAGES CXX)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
-set(CMAKE_AUTOUIC ON)
 
 if(NOT DEFINED INSTALL_EXAMPLESDIR)
     set(INSTALL_EXAMPLESDIR "examples")
@@ -17,6 +15,8 @@ endif()
 set(INSTALL_EXAMPLEDIR "${INSTALL_EXAMPLESDIR}")
 
 find_package(Qt6 COMPONENTS Core)
+
+qt_standard_project_setup()
 find_package(Qt6 COMPONENTS Gui)
 find_package(Qt6 COMPONENTS Quick)
 find_package(Qt6 COMPONENTS Graphs)
@@ -34,13 +34,13 @@ set_target_properties(quickwidgetgraphs PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(quickwidgetgraphs PUBLIC
-    Qt::Core
-    Qt::Gui
-    Qt::Quick
-    Qt::Graphs
-    Qt::QuickWidgets
-    Qt::Widgets
+target_link_libraries(quickwidgetgraphs PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Quick
+    Qt6::Graphs
+    Qt6::QuickWidgets
+    Qt6::Widgets
 )
 
 install(TARGETS quickwidgetgraphs
