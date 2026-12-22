@@ -16,13 +16,9 @@ endif()
 
 set(INSTALL_EXAMPLEDIR "${INSTALL_EXAMPLESDIR}")
 
-find_package(Qt6 COMPONENTS Core)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Graphs GraphsWidgets)
 
 qt_standard_project_setup()
-find_package(Qt6 COMPONENTS Gui)
-find_package(Qt6 COMPONENTS Widgets)
-find_package(Qt6 COMPONENTS Graphs)
-find_package(Qt6 COMPONENTS GraphsWidgets)
 
 qt_add_executable(widgetgraphgallery
     main.cpp
